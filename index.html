@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAMBORGHINI — Pure Performance Engineering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050505;
+      --deep-shadow: #0A0A0C;
+      --text-primary: rgba(255,255,255,0.9);
+      --text-secondary: rgba(255,255,255,0.6);
+      --text-tertiary: rgba(255,255,255,0.35);
+      --accent-blue: #0050FF;
+      --accent-blue-dim: rgba(0,80,255,0.15);
+      --metallic-white: #FFFFFF;
+      --glass-bg: rgba(5,5,5,0.75);
+      --glass-border: rgba(255,255,255,0.08);
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ─── CANVAS SCENE ─────────────────────────────── */
+    #scene {
+      position: relative;
+      height: 400vh;
+    }
+
+    #stage {
+      position: sticky;
+      top: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    #depth-gradient {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 65%, #050815 0%, #050505 70%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    /* ─── TEXT OVERLAYS ─────────────────────────────── */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .overlay-inner {
+      position: absolute;
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s cubic-bezier(0.22,1,0.36,1),
+                  transform 0.6s cubic-bezier(0.22,1,0.36,1);
+      max-width: 640px;
+    }
+
+    .overlay-inner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Hero — centered */
+    #overlay-hero {
+      text-align: center;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #overlay-hero .overlay-inner {
+      transform: translate(-50%, calc(-50% + 24px));
+    }
+    #overlay-hero .overlay-inner.visible {
+      transform: translate(-50%, -50%);
+    }
+
+    /* Left-aligned overlays */
+    #overlay-structural,
+    #overlay-exploded {
+      justify-content: flex-start;
+      align-items: center;
+    }
+    #overlay-structural .overlay-inner,
+    #overlay-exploded .overlay-inner {
+      left: clamp(32px, 6vw, 120px);
+      bottom: clamp(80px, 15vh, 160px);
+      top: auto;
+    }
+
+    /* Right-aligned overlays */
+    #overlay-mechanical {
+      justify-content: flex-end;
+      align-items: center;
+    }
+    #overlay-mechanical .overlay-inner {
+      right: clamp(32px, 6vw, 120px);
+      bottom: clamp(80px, 15vh, 160px);
+      top: auto;
+      text-align: right;
+    }
+
+    /* Reassembly — centered */
+    #overlay-reassembly {
+      text-align: center;
+    }
+
+    /* Typography */
+    .eyebrow {
+      font-size: clamp(10px, 1vw, 12px);
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 16px;
+    }
+
+    .headline {
+      font-size: clamp(36px, 5.5vw, 80px);
+      font-weight: 700;
+      line-height: 1.0;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      text-shadow: 0 0 80px rgba(255,255,255,0.07);
+      margin-bottom: 20px;
+    }
+
+    .headline-xl {
+      font-size: clamp(52px, 8vw, 130px);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      color: var(--text-primary);
+      text-shadow: 0 0 100px rgba(255,255,255,0.1);
+      margin-bottom: 28px;
+    }
+
+    .subcopy {
+      font-size: clamp(14px, 1.4vw, 17px);
+      font-weight: 300;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      max-width: 420px;
+    }
+
+    .subcopy.center {
+      margin: 0 auto;
+    }
+
+    .bullets {
+      list-style: none;
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bullets li {
+      font-size: clamp(13px, 1.2vw, 15px);
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .bullets li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+    }
+
+    /* ─── CTA SECTION ─────────────────────────────── */
+    .cta-group {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-top: 36px;
+      pointer-events: all;
+    }
+
+    .cta-primary {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 32px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--metallic-white);
+      text-decoration: none;
+      border-radius: 4px;
+      background: rgba(10,10,14,0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .cta-primary::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 5px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, var(--accent-blue) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      box-shadow: 0 0 20px rgba(0,80,255,0.3), inset 0 0 20px rgba(0,80,255,0.05);
+    }
+
+    .cta-primary:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+
+    .cta-primary:hover::before {
+      box-shadow: 0 0 30px rgba(0,80,255,0.5), inset 0 0 20px rgba(0,80,255,0.1);
+    }
+
+    .cta-secondary {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      text-decoration: none;
+      position: relative;
+      transition: color 0.3s ease;
+    }
+
+    .cta-secondary::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: var(--accent-blue);
+      transition: width 0.3s ease;
+    }
+
+    .cta-secondary:hover {
+      color: var(--text-primary);
+    }
+
+    .cta-secondary:hover::after {
+      width: 100%;
+    }
+
+    /* ─── NAVBAR ───────────────────────────────────── */
+    #navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(20px, 3vw, 48px);
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid var(--glass-border);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    #navbar.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .nav-brand {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(20px, 2.5vw, 36px);
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: color 0.25s ease;
+      position: relative;
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: var(--metallic-white);
+      transition: width 0.25s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    .nav-cta {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--metallic-white);
+      text-decoration: none;
+      padding: 8px 20px;
+      border-radius: 3px;
+      position: relative;
+      transition: opacity 0.25s ease;
+    }
+
+    .nav-cta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 3px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.5) 0%, var(--accent-blue) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      box-shadow: 0 0 12px rgba(0,80,255,0.2);
+    }
+
+    .nav-cta:hover {
+      opacity: 0.8;
+    }
+
+    /* Mobile nav */
+    .nav-hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px;
+      background: none;
+      border: none;
+    }
+
+    .nav-hamburger span {
+      width: 20px;
+      height: 1.5px;
+      background: var(--text-secondary);
+      transition: background 0.25s ease;
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .nav-hamburger { display: flex; }
+      .nav-cta { display: none; }
+    }
+
+    /* ─── PROGRESS BAR ─────────────────────────────── */
+    #progress-bar {
+      position: fixed;
+      top: 56px;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.15) 0%, var(--accent-blue) 100%);
+      z-index: 99;
+      transition: width 0.05s linear;
+    }
+
+    /* ─── SCROLL HINT ───────────────────────────────── */
+    #scroll-hint {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 1;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+
+    #scroll-hint.hidden {
+      opacity: 0;
+    }
+
+    .scroll-hint-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.3) 0%, transparent 100%);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+
+    .scroll-hint-text {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.3; transform: scaleY(1); }
+      50% { opacity: 0.7; transform: scaleY(1.2); }
+    }
+
+    /* ─── LOADING SCREEN ────────────────────────────── */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      transition: opacity 0.8s ease;
+    }
+
+    #loading-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-brand {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      color: var(--text-secondary);
+    }
+
+    .loading-bar-wrap {
+      width: 180px;
+      height: 2px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+
+    .loading-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.4) 0%, var(--accent-blue) 100%);
+      border-radius: 1px;
+      transition: width 0.3s ease;
+    }
+
+    .loading-percent {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--text-tertiary);
+    }
+
+    /* ─── FOOTER STRIP ─────────────────────────────── */
+    #footer-strip {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+
+    #footer-strip.visible {
+      opacity: 1;
+    }
+
+    .footer-stat {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+    }
+
+    .footer-stat span {
+      color: var(--text-secondary);
+      margin-left: 6px;
+    }
+
+    /* ─── MOBILE ADJUSTMENTS ─────────────────────────── */
+    @media (max-width: 600px) {
+      .headline-xl {
+        font-size: clamp(40px, 12vw, 72px);
+      }
+
+      .headline {
+        font-size: clamp(28px, 8vw, 48px);
+      }
+
+      #overlay-structural .overlay-inner,
+      #overlay-mechanical .overlay-inner,
+      #overlay-exploded .overlay-inner {
+        left: 24px;
+        right: 24px;
+        bottom: 120px;
+      }
+
+      .cta-group {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+      }
+    }
+
+    /* ─── PHASE-SPECIFIC OVERLAY VISIBILITY ─────────── */
+    .phase-overlay {
+      display: none;
+    }
+
+    .phase-overlay.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loading-brand">LAMBORGHINI</div>
+    <div class="loading-bar-wrap">
+      <div class="loading-bar-fill" id="loading-bar-fill"></div>
+    </div>
+    <div class="loading-percent" id="loading-percent">0%</div>
+  </div>
+
+  <!-- Progress Bar -->
+  <div id="progress-bar"></div>
+
+  <!-- Navbar -->
+  <nav id="navbar">
+    <a href="#" class="nav-brand">Lamborghini</a>
+    <ul class="nav-links">
+      <li><a href="#">Overview</a></li>
+      <li><a href="#">Performance</a></li>
+      <li><a href="#">Powertrain</a></li>
+      <li><a href="#">Aerodynamics</a></li>
+      <li><a href="#">Interior</a></li>
+      <li><a href="#">Specs</a></li>
+    </ul>
+    <a href="#" class="nav-cta">Experience the Drive</a>
+    <button class="nav-hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- Scene -->
+  <section id="scene">
+    <div id="stage">
+      <div id="depth-gradient"></div>
+      <canvas id="canvas"></canvas>
+
+      <!-- Scroll Hint -->
+      <div id="scroll-hint">
+        <div class="scroll-hint-line"></div>
+        <div class="scroll-hint-text">Scroll to explore</div>
+      </div>
+
+      <!-- Phase 1: Hero -->
+      <div class="overlay phase-overlay" id="overlay-hero" style="display:flex;">
+        <div class="overlay-inner" id="hero-inner">
+          <div class="headline-xl">LAMBORGHINI</div>
+          <p class="subcopy center">Pure Performance Engineering.</p>
+          <p class="subcopy center" style="margin-top:10px; color: var(--text-tertiary); font-size:clamp(12px,1.2vw,15px);">A new standard in speed, precision, and design.</p>
+        </div>
+      </div>
+
+      <!-- Phase 2: Structural Reveal -->
+      <div class="overlay phase-overlay" id="overlay-structural">
+        <div class="overlay-inner" id="structural-inner">
+          <div class="eyebrow">Aerodynamic Excellence</div>
+          <div class="headline">Precision<br>aerodynamic design.</div>
+          <p class="subcopy">Wind-tunnel-refined surfaces channel airflow with surgical precision. Lightweight carbon-fiber body construction meets uncompromising structural rigidity — tuned for the extremes of track and open road.</p>
+          <ul class="bullets">
+            <li>Active aerodynamic elements</li>
+            <li>Carbon-fiber monocoque chassis</li>
+            <li>0.33 drag coefficient</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase 3: Mechanical Reveal -->
+      <div class="overlay phase-overlay" id="overlay-mechanical">
+        <div class="overlay-inner" id="mechanical-inner">
+          <div class="eyebrow">Powertrain Architecture</div>
+          <div class="headline">Engineered for<br>peak performance.</div>
+          <p class="subcopy">A twin-turbocharged V8 powertrain lies at the heart of this machine — mated to a precision-calibrated suspension and a braking system engineered for absolute confidence at the limit.</p>
+          <ul class="bullets">
+            <li>High-output combustion architecture</li>
+            <li>Precision suspension geometry</li>
+            <li>Carbon-ceramic performance brakes</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase 4: Exploded View -->
+      <div class="overlay phase-overlay" id="overlay-exploded">
+        <div class="overlay-inner" id="exploded-inner">
+          <div class="eyebrow">Engineering Mastery</div>
+          <div class="headline">Power meets<br>precision.</div>
+          <p class="subcopy">Every component is a statement in mechanical art — engineered for speed, balance, and durability. This is where aerospace thinking meets automotive passion.</p>
+          <ul class="bullets">
+            <li>Exploded into 192 precision components</li>
+            <li>Verified for 1,000+ hours of durability testing</li>
+            <li>Designed and assembled in Sant'Agata Bolognese</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase 5: Reassembly -->
+      <div class="overlay phase-overlay" id="overlay-reassembly">
+        <div class="overlay-inner" id="reassembly-inner">
+          <div class="headline">Drive the future.</div>
+          <p class="subcopy center">Designed for performance. Crafted for dominance.</p>
+          <div class="cta-group">
+            <a href="#" class="cta-primary">Experience the Drive</a>
+            <a href="#" class="cta-secondary">View Full Specifications</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Stats Strip -->
+      <div id="footer-strip">
+        <div class="footer-stat">0–100 km/h<span>2.8s</span></div>
+        <div class="footer-stat">Top Speed<span>350 km/h</span></div>
+        <div class="footer-stat">Power<span>800 CV</span></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    /* ═══════════════════════════════════════════════════
+       CONFIGURATION
+    ═══════════════════════════════════════════════════ */
+    const TOTAL_FRAMES = 192;
+    const BASE_PATH = 'lamborgini.sequence/';
+    const PAD_LENGTH = 5; // 00001.png format
+    const EASE_FRAMES = 4; // frames to interpolate for smoothness
+
+    // Scroll phase boundaries (as fraction of scroll 0–1)
+    const PHASES = {
+      hero:        { start: 0.00, end: 0.15 },
+      structural: { start: 0.15, end: 0.40 },
+      mechanical:  { start: 0.40, end: 0.65 },
+      exploded:    { start: 0.65, end: 0.85 },
+      reassembly:  { start: 0.85, end: 1.00 }
+    };
+
+    /* ═══════════════════════════════════════════════════
+       EASING
+    ═══════════════════════════════════════════════════ */
+    function easeInOutCubic(t) {
+      return t < 0.5
+        ? 4 * t * t * t
+        : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeOutQuart(t) {
+      return 1 - Math.pow(1 - t, 4);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       DOM REFS
+    ═══════════════════════════════════════════════════ */
+    const canvas       = document.getElementById('canvas');
+    const ctx          = canvas.getContext('2d', { alpha: false });
+    const navbar       = document.getElementById('navbar');
+    const progressBar  = document.getElementById('progress-bar');
+    const scrollHint   = document.getElementById('scroll-hint');
+    const loadingScreen = document.getElementById('loading-screen');
+    const loadingBarFill = document.getElementById('loading-bar-fill');
+    const loadingPercent = document.getElementById('loading-percent');
+    const footerStrip  = document.getElementById('footer-strip');
+
+    const overlays = {
+      hero:        document.getElementById('overlay-hero'),
+      structural:  document.getElementById('overlay-structural'),
+      mechanical:  document.getElementById('overlay-mechanical'),
+      exploded:    document.getElementById('overlay-exploded'),
+      reassembly:  document.getElementById('overlay-reassembly')
+    };
+
+    const overlayInners = {
+      hero:        document.getElementById('hero-inner'),
+      structural:  document.getElementById('structural-inner'),
+      mechanical:  document.getElementById('mechanical-inner'),
+      exploded:    document.getElementById('exploded-inner'),
+      reassembly:  document.getElementById('reassembly-inner')
+    };
+
+    /* ═══════════════════════════════════════════════════
+       IMAGE PRELOADING
+    ═══════════════════════════════════════════════════ */
+    const frames = new Array(TOTAL_FRAMES).fill(null);
+    let loadedCount = 0;
+    let allLoaded = false;
+
+    function padNum(n) {
+      return String(n).padStart(PAD_LENGTH, '0');
+    }
+
+    function preloadFrames(onProgress, onComplete) {
+      let resolved = 0;
+      const total = TOTAL_FRAMES;
+
+      function checkDone() {
+        resolved++;
+        onProgress(resolved / total);
+        if (resolved === total) {
+          allLoaded = true;
+          onComplete();
+        }
+      }
+
+      // Load ALL frames in parallel — browsers limit max concurrent connections
+      // so the OS/HTTP stack handles multiplexing naturally
+      for (let i = 0; i < total; i++) {
+        const img = new Image();
+        img.src = BASE_PATH + padNum(i + 1) + '.png';
+        img.decoding = 'async';
+        frames[i] = img; // assign immediately so index is stable
+        img.onload = checkDone;
+        img.onerror = () => {
+          // Treat errors as loaded — show what we have
+          checkDone();
+        };
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════
+       CANVAS RENDERING
+    ═══════════════════════════════════════════════════ */
+    let currentFrameIndex = 0;
+    let targetFrameIndex = 0;
+    let lastDrawnFrame = -1;
+
+    function resizeCanvas() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (allLoaded && frames[currentFrameIndex]) {
+        drawFrameInstant(currentFrameIndex);
+      }
+    }
+
+    function drawFrameInstant(frameIndex) {
+      const img = frames[frameIndex];
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Cover-fit the image to fill the canvas
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const canvasAspect = canvas.width / canvas.height;
+      let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+
+      if (canvasAspect > imgAspect) {
+        // Canvas is wider — crop sides
+        sw = img.naturalHeight * canvasAspect;
+        sx = (img.naturalWidth - sw) / 2;
+      } else {
+        // Canvas is taller — crop top/bottom
+        sh = img.naturalWidth / canvasAspect;
+        sy = (img.naturalHeight - sh) / 2;
+      }
+
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      lastDrawnFrame = frameIndex;
+    }
+
+    function drawFrameInterpolated(fromIdx, toIdx, t) {
+      const fromFrame = frames[fromIdx];
+      const toFrame   = frames[toIdx];
+      if (!fromFrame || !toFrame) {
+        if (toFrame) drawFrameInstant(toIdx);
+        return;
+      }
+      // For now just snap to target for crispness; smooth scroll handles feel
+      drawFrameInstant(toIdx);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       SCROLL & ANIMATION
+    ═══════════════════════════════════════════════════ */
+    let scrollY = 0;
+    let sceneHeight = 0;
+    let scrollProgress = 0;
+    let navbarVisible = false;
+
+    function getScrollProgress() {
+      return Math.min(1, Math.max(0, scrollY / (sceneHeight - window.innerHeight)));
+    }
+
+    function getFrameIndex(progress) {
+      return Math.round(progress * (TOTAL_FRAMES - 1));
+    }
+
+    function getCurrentPhase(progress) {
+      if (progress < PHASES.structural.start) return 'hero';
+      if (progress < PHASES.mechanical.start) return 'structural';
+      if (progress < PHASES.exploded.start)  return 'mechanical';
+      if (progress < PHASES.reassembly.start) return 'exploded';
+      return 'reassembly';
+    }
+
+    function phaseOpacity(progress, phaseKey) {
+      const p = PHASES[phaseKey];
+      const fade = 0.06;
+      if (progress < p.start) {
+        const t = Math.max(0, (progress - (p.start - fade)) / fade);
+        return Math.max(0, Math.min(1, t));
+      }
+      if (progress > p.end) {
+        const t = Math.max(0, (p.end + fade - progress) / fade);
+        return Math.max(0, Math.min(1, t));
+      }
+      return 1;
+    }
+
+    function updatePhaseVisibility(progress) {
+      const phase = getCurrentPhase(progress);
+      const phaseOrder = ['hero', 'structural', 'mechanical', 'exploded', 'reassembly'];
+
+      phaseOrder.forEach(key => {
+        const overlay = overlays[key];
+        const inner = overlayInners[key];
+        const opacity = phaseOpacity(progress, key);
+        const isActive = key === phase;
+
+        // Show/hide phase container
+        if (isActive) {
+          overlay.style.display = 'flex';
+        } else {
+          overlay.style.display = 'none';
+        }
+
+        // Fade inner content
+        if (inner) {
+          if (opacity > 0.01) {
+            inner.classList.add('visible');
+            inner.style.opacity = opacity;
+            inner.style.transform = `translateY(${(1 - opacity) * 20}px)`;
+          } else {
+            inner.classList.remove('visible');
+            inner.style.opacity = 0;
+          }
+        }
+      });
+
+      // Footer stats appear during exploded/reassembly
+      if (progress >= PHASES.exploded.start - 0.05) {
+        footerStrip.classList.add('visible');
+      } else {
+        footerStrip.classList.remove('visible');
+      }
+    }
+
+    function updateScrollHint(progress) {
+      if (progress > 0.02) {
+        scrollHint.classList.add('hidden');
+      } else {
+        scrollHint.classList.remove('hidden');
+      }
+    }
+
+    function updateNavbar(progress) {
+      if (progress > 0.01 && !navbarVisible) {
+        navbar.classList.add('visible');
+        navbarVisible = true;
+      } else if (progress <= 0.005 && navbarVisible) {
+        navbar.classList.remove('visible');
+        navbarVisible = false;
+      }
+    }
+
+    function render() {
+      scrollY = window.scrollY;
+      const progress = getScrollProgress();
+      targetFrameIndex = getFrameIndex(progress);
+
+      // Only redraw if frame changed
+      if (targetFrameIndex !== lastDrawnFrame && allLoaded) {
+        const fromIdx = lastDrawnFrame >= 0 ? lastDrawnFrame : targetFrameIndex;
+        const t = easeInOutCubic(progress * (TOTAL_FRAMES - 1) - Math.floor(progress * (TOTAL_FRAMES - 1)));
+        if (lastDrawnFrame === fromIdx) {
+          drawFrameInstant(targetFrameIndex);
+        } else {
+          drawFrameInterpolated(fromIdx, targetFrameIndex, t);
+        }
+      }
+
+      // Update UI
+      progressBar.style.width = (progress * 100) + '%';
+      updateNavbar(progress);
+      updateScrollHint(progress);
+      updatePhaseVisibility(progress);
+    }
+
+    // Always-on RAF loop for smooth scroll interpolation
+    (function startLoop() {
+      function loop() {
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+
+    /* ═══════════════════════════════════════════════════
+       EVENT LISTENERS
+    ═══════════════════════════════════════════════════ */
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      sceneHeight = document.getElementById('scene').offsetHeight;
+    }, { passive: true });
+
+    /* ═══════════════════════════════════════════════════
+       INITIALIZATION
+    ═══════════════════════════════════════════════════ */
+    function init() {
+      resizeCanvas();
+      sceneHeight = document.getElementById('scene').offsetHeight;
+
+      // Kick off preload with a slight delay to let the page paint
+      setTimeout(() => {
+        preloadFrames((pct) => {
+          const pctInt = Math.round(pct * 100);
+          loadingBarFill.style.width = pctInt + '%';
+          loadingPercent.textContent = pctInt + '%';
+        }, () => {
+          // All frames loaded
+          loadingScreen.classList.add('fade-out');
+          setTimeout(() => {
+            loadingScreen.style.display = 'none';
+          }, 800);
+
+          // Draw first frame
+          if (frames[0]) {
+            drawFrameInstant(0);
+          }
+        });
+      }, 100);
+    }
+
+    // Wait for fonts
+    document.fonts.ready.then(init);
+
+  </script>
+</body>
+</html>
